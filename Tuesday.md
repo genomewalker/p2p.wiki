@@ -1,6 +1,6 @@
 ### Quality control of the sequences
 
-### Tuesday: 10:45-13:00
+### Tuesday: XX:XX-XX:XX
 
 ### Table of contents
 1. [What we will use?]()
@@ -8,6 +8,7 @@
 3. [Clipping the Illumina adapters](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#clipping-illumina-adapters)
 4. [Merging reads](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#merging-reads)
 5. [Quality trimming and error estimation](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#quality-trimming)
+
 ***
 
 ##### What we will use?
