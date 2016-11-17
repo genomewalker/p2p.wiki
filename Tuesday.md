@@ -1,0 +1,204 @@
+### Quality control of the sequences
+
+### Tuesday: 10:45-13:00
+
+### Table of contents
+1. [What we will use?]()
+2. [First look to the australian OSD samples](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#first-look-at-the-osd102-metagenome)
+3. [Clipping the Illumina adapters](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#clipping-illumina-adapters)
+4. [Merging reads](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#merging-reads)
+5. [Quality trimming and error estimation](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#quality-trimming)
+***
+
+##### What we will use?
+This will be a primer of raw amplicon pre-processing. There are many different ways to process the raw amplicon data and basically it depends on what analyses are you planning to do. We will be using:
+- [FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/): A quality control tool for high throughput sequence data.
+- [MultiQC](http://multiqc.info/): Aggregate results from bioinformatics analyses across many samples into a single report
+- [Vsearch](https://github.com/torognes/vsearch): Versatile open-source tool for metagenomics (An open source alternative to USEARCH)
+- [BBduk](https://sourceforge.net/projects/bbmap/): Introducing BBDuk: Adapter/Quality Trimming and Filtering
+
+
+##### First look at the australian OSD samples
+The raw data is a compressed **FASTQ** file. Details about the FASTQ format can be found in the [original publication](http://nar.oxfordjournals.org/content/38/6/1767) or check [wikipedia](https://en.wikipedia.org/wiki/FASTQ_format) for a quick description. Below you can find an example of a single read in FASTQ format:
+```
+@HWI-M02024:109:000000000-ABR79:1:1101:18881:2628 1:N:0:CCTTGAAA
+GTGTTGTCGAAGGCGACCAGGGGCGCACCTTTCTCGACCGCCGCGCCGTCTTCGGCCAGCCATTGCACCGACAGGTTCCACTCGTCGGTCTTGGGCACAGAGAACTCGGTCGAGACGAGCGTGTCGACTTCCCCGGTCAAGAACAGGTGCTGCTCCAAAGCGCCGTGCGTGACGGCGATGACGTCCCGCTTGGCGTCGGGGGATTGCAGCGGCGAGCACCCTGCCAGCGCCAGCAGCACCGACGCCCAGGCAACGCGCCGGCTAGGACTCCGCATGATGCTCCTGCGCGTCAGGGGCCCT
++
+CCCCCGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG5EGGGGGGGGGGDEGGF>EGGGGGGGGGGGGGGGGGGDGGGGGGGGGGGGGGGEGGGGGG6EDEGGGGGGGCFFGFGDDDGGGGG3C<FGG<FGDGDFFFFFF=F?@?FBFB@EEF?>BF>DF
+```
+
+For Illumina derived reads we can find differences depending of the [CASAVA](https://support.illumina.com/sequencing/sequencing_software/casava.html) version used (the CASAVA software has been recently discontinued by Illumina). Those differences are based in how the quality values are reported, the so called [PHRED quality scores](https://en.wikipedia.org/wiki/Phred_quality_score). Phred quality scores represent the estimated probability of an error. Phred scores are integer values (0 to 41) encoded using [ASCII](https://en.wikipedia.org/wiki/ASCII) characters. Depending on the technology and the base caller used, it could be encoded using ASCII 33 or ASCII 64 (that means which ASCII character is used as start point for the encoding, in case of phred33, the ASCII character 33 is **!** and for phred64, the ASCII character 64 is **@**). 
+
+In the case of the OSD reads, CASAVA version is 1.8+, and are encoded using phred33.
+[Here](http://gatkforums.broadinstitute.org/discussion/4260/how-should-i-interpret-phred-scaled-quality-scores) you can find a nice explanation of the rationale behind the quality scores. High-throughput sequencing can present different pathologies, a nice read is this [paper](http://onlinelibrary.wiley.com/doi/10.1111/mec.12680/abstract
+) where several of this pathologies are described.
+
+To have an idea of how our raw reads look, we will use FASTQC to inspect the quality of the reads in the command line:
+```bash
+fastqc *.fastq.gz &
+```
+FASTQC will generate a bunch of files and an HTML report. Usually one has to check manually each of the generated files. Fortunately, multiQC can scan a folder with the FASTQC outputs and generate a combined report.
+
+```bash
+multiqc fastqc_pairs
+```
+
+We will get an HTML report with all read files combined. Results can be ound [here]()
+
+Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
+
+##### Clipping Illumina adapters
+
+Illumina libraries (we will only describe TruSeq used for the OSD) are constructed by ligating adapters that will bind to the flowcell to short fragments of DNA. [Here](http://tucf-genomics.tufts.edu/documents/protocols/TUCF_Understanding_Illumina_TruSeq_Adapters.pdf) and [here](http://nextgen.mgh.harvard.edu/IlluminaChemistry.html
+) you can find a more detailed description of the Illumina chemistry.
+
+As you have observed in the FASTQC report, we have a high presence of Illumina universal adapters. That will be a problem during the downstream analyses and submit for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For the course we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
+
+```bash
+bbduk.sh -Xmx1g in1=OSD189_6_14_YNG_R1.fastq.gz in2=OSD189_6_14_YNG_R1.gz out1=OSD189_6_14_YNG_R1.ac.fastq.gz out2=OSD189_6_14_YNG_R1R2.ac.fastq.gz ref=/usr/local/bioinf/bbmap/resources/truseq.fa.gz ktrim=r k=23 mink=11 hdist=1 tpe tbo
+```
+
+This will produce the following output:
+
+```
+BBDuk version 35.85
+maskMiddle was disabled because useShortKmers=true
+Initial:
+Memory: max=1029m, free=999m, used=30m
+
+Added 45266 kmers; time: 	0.227 seconds.
+Memory: max=1029m, free=950m, used=79m
+
+Input is being processed as paired
+Started output streams:	0.205 seconds.
+Processing time:   		2.000 seconds.
+
+Input:                  	62086 reads 		15573025 bases.
+KTrimmed:               	8 reads (0.01%) 	537 bases (0.00%)
+Trimmed by overlap:     	44 reads (0.07%) 	459 bases (0.00%)
+Result:                 	62086 reads (100.00%) 	15572029 bases (99.99%)
+
+Time:   			2.486 seconds.
+Reads Processed:       62086 	24.97k reads/sec
+Bases Processed:      15573k 	6.26m bases/sec
+```
+
+
+BBtools already contains a file with a collection of adapters in fasta format, in our case we use the TruSeq found in the file /usr/local/bioinf/bbmap/resources/truseq.fa.gz. In case you are using different adapters you should add them to a file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
+
+We can check the effect of the adapter clipping with FASTQC on the new files OSD189_6_14_YNG_R1.ac.fastq.gz and OSD189_6_14_YNG_R2.ac.fastq.gz
+
+Does the adapter clipping fixed all the problems we observed on the raw reads?
+
+##### Merging reads
+In our example we have paired-end reads that can be merged if overlapping region exist. Merging reads will result in a longer read that can be useful for different downstream analyses like OTU picking and taxonomic classification, reducing the number of errors or simply reducing the size of the dataset. There are many different programs for read merging, some of them are FLASH, PANDASeq, COPE, SeqPrep, PEAR, BBmerge, vsearch... We will use vsearch that implements the PEAR algorithm for the read merging. Illumina reads usually have a quality degradation towards the 3' end, this implies that to merge the read pairs a certain amount of overlapping should exist. In our case we are using the primer combination 515F-806R that will produce a fragment of 291nt. To merge the reads and reduce the number of sequencing errors we should be quite strict and define a large overlapping region. Usually is recommended to have a 50% of overlap.
+
+In the command line:
+
+```bash
+vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse OSD189_6_14_YNG_R2.ac.fastq.gz --fastq_ascii 33 --fastqout OSD189_6_14_YNG_merged.ac.fastq.gz --fastq_allowmergestagger
+```
+This will produce the following output:
+
+```
+vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
+https://github.com/torognes/vsearch
+
+Merging reads 100%
+     31043  Pairs
+     26299  Merged (84.7%)
+      4744  Not merged (15.3%)
+```
+
+We defined the arguments **--fastq_minovlen**, **--fastq_maxmerlen** to control our merging overlap and maximum length of the merged fragment. We also used **--fastq_allowmergestagger**, although not ncessary for our case it can be useful when our fragments are shorter than read length and the read tail of forward sequence possibly exceeds read head of reverse sequence or read tail of reverse sequence possibly exceeds read head of forward sequence.
+
+Just as an experiment we will run vsearch without specifying any restrictions:
+
+```bash
+vsearch --threads 2 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse OSD189_6_14_YNG_R2.ac.fastq.gz --fastq_ascii 33 --fastqout OSD189_6_14_YNG_merged.def.ac.fastq.gz --fastq_allowmergestagger
+```
+This will produce the following output:
+```
+Merging reads 100%
+     31043  Pairs
+     27953  Merged (90.0%)
+      3090  Not merged (10.0%)
+```
+
+As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at postion X
+
+
+
+##### Quality trimming and assessing error rates
+
+After the reads have been merged, we should explore the quality of our reads and filter/trim the low quality ones. In an ideal world we should have included a mock community in our experimental design and co-sequence it with our samples. The mock community will help us to explore the relationships between the Q-scores and the true error rate and we will be able to fine-tune the quality filtering process. We have three main ways to improve/discard the quality of our sequences:
+
+- Using Mock communities and the mothur command [seq.errors](http://www.mothur.org/wiki/MiSeq_SOP#Reducing_sequencing_and_PCR_errors)
+
+- Quality trimming based on the PHRED quality scores. For example, using a threshold of a Q-score of 20 will provide high quality reads. There are many programs that can trim sequences based on the Q-scores, but not all of them do it properly (short explanation [here](http://www.drive5.com/usearch/manual/readqualfiltering.html)) BBduk is one of them. It uses the phred algorithm (Mott) to trim the sequences, [here](http://www.phrap.org/phredphrap/phred.html) you can find a detailed explanation of the algorithm.
+
+- Calculate the error-probability distribution of a sequence based on its Q-scores. There are two recent papers describing this approach. 
+ - [Edgar & Flyvbjerg, 2015](http://bioinformatics.oxfordjournals.org/content/31/21/3476) where the expected errors of a sequence can be calculated from a Poisson distribution as the sum of the error probabilities of each base
+ - [Puente-Sánchez et al., 2016](http://nar.oxfordjournals.org/content/44/4/e40.short) where they implemet a Poisson binomial filtering (PBF) method, which is able to determine the error-probability distribution of any sequence with associated quality scores
+ 
+Here I will show the quality trimming using BBduk and the expected errors estimation based on Edgar & Flyvbjerg (2015) implemented in vsearch and explained [here](http://www.drive5.com/usearch/manual/exp_errs.html).
+
+Let's trim the merge sequences using BBduk:
+
+```bash
+bbduk.sh in=OSD189_6_14_YNG_merged.def.ac.fastq.gz out=OSD189_6_14_YNG_merged.def.ac.qc.fastq.gz trimq=20 qtrim=rl minlen=100 maxns=0 
+```
+
+```
+BBDuk version 35.85
+Initial:
+Memory: max=1407m, free=1369m, used=38m
+
+Input is being processed as unpaired
+Started output streams:	0.244 seconds.
+Processing time:   		0.463 seconds.
+
+Input:                  	26299 reads 		6655137 bases.
+QTrimmed:               	3046 reads (11.58%) 	24496 bases (0.37%)
+Low quality discards:   	0 reads (0.00%) 	0 bases (0.00%)
+Result:                 	26298 reads (100.00%) 	6630641 bases (99.63%)
+
+Time:   			0.758 seconds.
+Reads Processed:       26299 	34.70k reads/sec
+Bases Processed:       6655k 	8.78m bases/sec
+```
+
+The different parameters used by bbmerge.sh are **trimq=20** to trim to a quality of 20 with the phred algorithm, **qtrim=rl** to trim left and right sides, **minlen=100** to discard reads shorter than 100nt and **maxns=0** to remove reads with ambiguous bases.
+
+How many reads are discarded? Check the resulting reads with FASTQC, do we see any improvement?
+
+Then we will use vsearch to filter sequences based on the expected numbers of errors. We will be really strict and we will set the maximum number expected of errors (E_max) to 0.25 (The smaller the value the more quality the read will have)
+
+```bash
+vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
+````
+```
+Reading input file 100%
+24419 sequences kept (of which 0 truncated), 1880 sequences discarded.
+```
+
+The different parameters used for the filtering are **--fastq_maxns 0** to remove reads with ambiguous bases; **--fasta_width 0** to avoid the wrapping of the sequence in the fasta format; **--eeout** to print the number of expected errors in the fasta header and **--fastq_maxee 0.25** to set the number of expected error threshold. As example of the output:
+
+```
+>M01153:28:000000000-ABJE2:1:1101:22532:12339 1:N:0:0;ee=0.0219;
+TACGAAGGGGGCTAGCGTTGTTCGGAATCACTGGGCGTAAAGCGTATGTAGGCGGATCAAAAAGTTAGATGTGAAATCCCTGGGCTCAACCCAGGAACTGCATTTAAAACTAGTGATCTAGAAATTGGTAAGGGTTAGTAGAATTTCCAGTGTAGAGGTGAAATTCGTAGATATTGGGAAGAATACCAGAAGCGAAGGCGACTAACTAGGCCATTTTTGACGCTGAGATACGAAAGCGTGGGTAGCAAACAGG
+```
+We can see that for this sequence the expected number of errors is 0.0219
+
+In addition, we also can trim and filter by the expected number of errors:
+
+```bash
+vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
+```
+```
+vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
+https://github.com/torognes/vsearch
+
+Reading input file 100%
+25046 sequences kept (of which 0 truncated), 1252 sequences discarded.
+```
