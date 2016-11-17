@@ -1,6 +1,6 @@
 ### Quality control of the sequences
 
-### Tuesday: 11:15-13:00
+### Wednesday: 11:15-13:00
 
 ### Table of contents
 1. [What we will use?]()
