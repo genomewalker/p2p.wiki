@@ -1,13 +1,13 @@
 ### Quality control of the sequences
 
-### Tuesday: XX:XX-XX:XX
+### Tuesday: 11:15-13:00
 
 ### Table of contents
 1. [What we will use?]()
 2. [First look to the australian OSD samples](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#first-look-at-the-osd102-metagenome)
 3. [Clipping the Illumina adapters](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#clipping-illumina-adapters)
 4. [Merging reads](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#merging-reads)
-5. [Quality trimming and error estimation](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#quality-trimming)
+5. [Quality trimming and assessing error rates](https://github.com/genomewalker/microbeco2015/wiki/1.-BioLinux-and-quality-control/#quality-trimming)
 
 ***
 
