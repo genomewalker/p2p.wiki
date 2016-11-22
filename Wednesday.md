@@ -50,7 +50,11 @@ multiqc fastqc_pairs -o multiqc_paired
 
 We will get an HTML report with all read files combined. Results can be found [here](https://github.com/genomewalker/p2p/tree/master/data/fastqc_output/multiqc_paired). Examples of the plots in the multiqc report are:
 
+**Read quality histogram**
 ![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_qual_hist.png)
+
+**Read length distribution**
+![Read length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_len_dist.png)
 
 Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
 
