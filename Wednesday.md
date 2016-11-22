@@ -63,12 +63,12 @@ Have a look at the report. Can you spot problems on the raw reads? In case the s
 Illumina libraries (we will only describe TruSeq used for the OSD) are constructed by ligating adapters that will bind to the flowcell to short fragments of DNA. [Here](http://tucf-genomics.tufts.edu/documents/protocols/TUCF_Understanding_Illumina_TruSeq_Adapters.pdf) and [here](http://nextgen.mgh.harvard.edu/IlluminaChemistry.html
 ) you can find a more detailed description of the Illumina chemistry.
 
-As you have observed in the FASTQC report, we have a high presence of Illumina universal adapters. That will be a problem during the downstream analyses and submit for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For the course we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
+As you have observed in the multiqc report, we almost don't have traces of the Illumina adapters because they have been removed by the sequencing center. But usually this is not the case and the presence of the adapters will be a problem during the downstream analyses or when we will need to prepare for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For this tutorial we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
 
 ```bash
 for file in ../fastq/*R1.fastq.gz; do 
-	fname=$(basename "${file}")
-    bbduk.sh -Xmx1g in1="${file}" in2=${file/R1/R2} out1=${fname/R1.fastq.gz/R1.ac.fastq.gz} out2=${fname/R1.fastq.gz/R2.ac.fastq.gz} ref=../resources/adapters.fa tbo tpe k=23 mink=11 hdist=1 ktrim=r
+    fname=$(basename "${file}")
+    bbduk.sh -Xmx1g in1="${file}" in2="${file/R1/R2}" out1="${fname/R1.fastq.gz/R1.ac.fastq.gz}" out2="${fname/R1.fastq.gz/R2.ac.fastq.gz}" ref=../resources/adapters.fa tbo tpe k=23 mink=11 hdist=1 ktrim=r
 done
 ```
 
@@ -99,7 +99,7 @@ Reads Processed:       62086 	24.97k reads/sec
 Bases Processed:      15573k 	6.26m bases/sec
 ```
 
-BBtools already contains a file with a collection of adapters in fasta format, in our case we use the TruSeq found in the file data/resources/adapters.fa. In case you are using different adapters you should add them to a file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
+BBtools already contains a file with a collection of adapters in fasta format, in our case we use the common Illumina adapters found in the file data/resources/adapters.fa. In case you are using different adapters you should add them to the file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
 
 We can check the effect of the adapter clipping with FASTQC on the new files created in the folded fastq_ac. If we run fastqc and multiqc:
 
