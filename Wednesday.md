@@ -74,7 +74,7 @@ done
 
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 BBDuk version 35.85
