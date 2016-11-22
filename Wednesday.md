@@ -56,6 +56,9 @@ We will get an HTML report with all read files combined. Results can be found [h
 **Read length distribution**
 ![Read length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_len_dist.png)
 
+**Adapter content**
+![Adapter content](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_adap_cont.png)
+
 Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
 
 #### Clipping Illumina adapters
@@ -63,7 +66,9 @@ Have a look at the report. Can you spot problems on the raw reads? In case the s
 Illumina libraries (we will only describe TruSeq used for the OSD) are constructed by ligating adapters that will bind to the flowcell to short fragments of DNA. [Here](http://tucf-genomics.tufts.edu/documents/protocols/TUCF_Understanding_Illumina_TruSeq_Adapters.pdf) and [here](http://nextgen.mgh.harvard.edu/IlluminaChemistry.html
 ) you can find a more detailed description of the Illumina chemistry.
 
-As you have observed in the multiqc report, we almost don't have traces of the Illumina adapters because they have been removed by the sequencing center. But usually this is not the case and the presence of the adapters will be a problem during the downstream analyses or when we will need to prepare for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For this tutorial we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
+As you have observed in the multiqc report, we almost don't have traces of the Illumina adapters because they have been removed by the sequencing center. But usually this is not the case and the presence of the adapters will be a problem during the downstream analyses or when we will need to prepare for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. 
+
+To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For this tutorial we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
 
 ```bash
 for file in ../fastq/*R1.fastq.gz; do 
@@ -111,7 +116,11 @@ multiqc fastqc_output/fastqc_ac/ fastqc_output/multiqc_ac
 In our example there is not so much difference because the Illumina adapters where already removed by the sequencing center.
 
 #### Merging reads
-In our example we have paired-end reads that can be merged if overlapping region exist. Merging reads will result in a longer read that can be useful for different downstream analyses like OTU picking and taxonomic classification, reducing the number of errors or simply reducing the size of the dataset. There are many different programs for read merging, some of them are FLASH, PANDASeq, COPE, SeqPrep, PEAR, BBmerge, vsearch... We will use vsearch that implements the PEAR algorithm for the read merging. Illumina reads usually have a quality degradation towards the 3' end, this implies that to merge the read pairs a certain amount of overlapping should exist. In our case we are using the primer combination 515F-806R that will produce a fragment of 291nt. To merge the reads and reduce the number of sequencing errors we should be quite strict and define a large overlapping region. Usually is recommended to have a 50% of overlap.
+If you have paired-end reads they can be merged if overlapping region exist. Merging reads will result in a longer read that can be useful for different downstream analyses like OTU picking and taxonomic classification, reducing the number of errors or simply reducing the size of the dataset. 
+
+There are many different programs for read merging, some of them are FLASH, PANDASeq, COPE, SeqPrep, PEAR, BBmerge, vsearch... We will use vsearch that implements the PEAR algorithm for the read merging. But not all programs perform equally, have a look to [this comparison](https://colab.mpi-bremen.de/wiki/display/microb3/OSD+LGC+TestRun+Sept+2014+merging+comparison) between different merging programs and their effect in the SILVAngs results.
+
+Illumina reads usually have a quality degradation towards the 3' end, this implies that to merge the read pairs a certain amount of overlapping should exist. In our case we are using the primer combination 515F-806R that will produce a fragment of 291nt. To merge the reads and reduce the number of sequencing errors we should be quite strict and define a large overlapping region. Usually is recommended to have at least a 50% of overlap.
 
 In the command line:
 
@@ -122,7 +131,7 @@ done
 ```
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -136,10 +145,27 @@ Merging reads 100%
 
 We defined the arguments **--fastq_minovlen**, **--fastq_maxmerlen** to control our merging overlap and maximum length of the merged fragment. We also used **--fastq_allowmergestagger**, although not ncessary for our case it can be useful when our fragments are shorter than read length and the read tail of forward sequence possibly exceeds read head of reverse sequence or read tail of reverse sequence possibly exceeds read head of forward sequence.
 
+Let's have a look to the fastqc results:
+
+```bash
+fastqc ../fastq_merged/* -o fastqc_merged/
+multiqc fastqc_merged/ -o multiqc_merged/
+```
+
+**Sequence quality histogram**
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_qual_hist.png)
+
+**Sequence length distribution**
+![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_len_dist.png)
+
+We see that the quality has increased (capped to Q41) in the region where the overlap exists and the peak of the length distribution is around 250nt.
+
 Just as an experiment we will run vsearch without specifying any restrictions:
 
 ```bash
-vsearch --threads 2 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse OSD189_6_14_YNG_R2.ac.fastq.gz --fastq_ascii 33 --fastqout OSD189_6_14_YNG_merged.def.ac.fastq.gz --fastq_allowmergestagger
+for file in ../fastq_ac/*R1.ac.fastq.gz; do 
+    fname=$(basename "${file}"); vsearch --threads 2 --fastq_mergepairs ${file} --reverse ${file/R1/R2} --fastq_ascii 33 --fastqout ${fname/R1.ac.fastq.gz/merged.ac.fastq} --fastq_allowmergestagger 
+done
 ```
 
 This will produce the following output:
@@ -156,7 +182,20 @@ Merging reads 100%
       2295  Not merged (7.4%)
 ```
 
-As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at postion X
+```bash
+fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
+multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
+```
+
+**Sequence quality histogram**
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_qual_hist.png)
+
+**Sequence length distribution**
+![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_len_dist.png)
+
+As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at the aproximate position of 250nt
+
+
 
 ```bash
 fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
