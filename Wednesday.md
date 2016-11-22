@@ -1,7 +1,5 @@
 ### Quality control of the sequences
 
-### Wednesday: 11:15-13:00
-
 ### Table of contents
 1. [What we will use?](https://github.com/genomewalker/p2p/wiki/Wednesday#what-we-will-use)
 2. [First look to the australian OSD samples](https://github.com/genomewalker/p2p/wiki/Wednesday#first-look-at-the-australian-osd-samples)
@@ -18,8 +16,14 @@ This will be a primer of raw amplicon pre-processing. There are many different w
 - [Vsearch](https://github.com/torognes/vsearch): Versatile open-source tool for metagenomics (An open source alternative to USEARCH)
 - [BBduk](https://sourceforge.net/projects/bbmap/): Introducing BBDuk: Adapter/Quality Trimming and Filtering
 
+To get the data used in this tutorial you can download the data from [here](https://github.com/genomewalker/p2p) or clone the repository with git:
+
+```bash
+git clone https://github.com/genomewalker/p2p.git
+```
 
 #### First look at the australian OSD samples
+
 The raw data is a compressed **FASTQ** file. Details about the FASTQ format can be found in the [original publication](http://nar.oxfordjournals.org/content/38/6/1767) or check [wikipedia](https://en.wikipedia.org/wiki/FASTQ_format) for a quick description. Below you can find an example of a single read in FASTQ format:
 ```
 @HWI-M02024:109:000000000-ABR79:1:1101:18881:2628 1:N:0:CCTTGAAA
@@ -38,13 +42,15 @@ To have an idea of how our raw reads look, we will use FASTQC to inspect the qua
 ```bash
 fastqc *.fastq.gz -o fastqc_paired
 ```
-FASTQC will generate a bunch of files and an HTML report. Usually one has to check manually each of the generated files. Fortunately, multiQC can scan a folder with the FASTQC outputs and generate a combined report.
+FASTQC will generate a [**bunch of files**](https://github.com/genomewalker/p2p/tree/master/data/fastqc_output/fastqc_paired) and an HTML report. Usually one has to check manually each of the generated files. Fortunately, multiQC can scan a folder with the FASTQC outputs and generate a combined report.
 
 ```bash
 multiqc fastqc_pairs -o multiqc_paired
 ```
 
-We will get an HTML report with all read files combined. Results can be ound [here]()
+We will get an HTML report with all read files combined. Results can be found [here](https://github.com/genomewalker/p2p/tree/master/data/fastqc_output/multiqc_paired). Examples of the plots in the multiqc report are:
+
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_qual_hist.png)
 
 Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
 
