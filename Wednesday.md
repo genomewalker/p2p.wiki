@@ -36,12 +36,12 @@ In the case of the OSD reads, CASAVA version is 1.8+, and are encoded using phre
 
 To have an idea of how our raw reads look, we will use FASTQC to inspect the quality of the reads in the command line:
 ```bash
-fastqc *.fastq.gz &
+fastqc *.fastq.gz -o fastqc_paired
 ```
 FASTQC will generate a bunch of files and an HTML report. Usually one has to check manually each of the generated files. Fortunately, multiQC can scan a folder with the FASTQC outputs and generate a combined report.
 
 ```bash
-multiqc fastqc_pairs
+multiqc fastqc_pairs -o multiqc_paired
 ```
 
 We will get an HTML report with all read files combined. Results can be ound [here]()
@@ -56,10 +56,14 @@ Illumina libraries (we will only describe TruSeq used for the OSD) are construct
 As you have observed in the FASTQC report, we have a high presence of Illumina universal adapters. That will be a problem during the downstream analyses and submit for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission. To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For the course we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
 
 ```bash
-bbduk.sh -Xmx1g in1=OSD189_6_14_YNG_R1.fastq.gz in2=OSD189_6_14_YNG_R1.gz out1=OSD189_6_14_YNG_R1.ac.fastq.gz out2=OSD189_6_14_YNG_R1R2.ac.fastq.gz ref=/usr/local/bioinf/bbmap/resources/truseq.fa.gz ktrim=r k=23 mink=11 hdist=1 tpe tbo
+for file in ../fastq/*R1.fastq.gz; do 
+	fname=$(basename "${file}")
+    bbduk.sh -Xmx1g in1="${file}" in2=${file/R1/R2} out1=${fname/R1.fastq.gz/R1.ac.fastq.gz} out2=${fname/R1.fastq.gz/R2.ac.fastq.gz} ref=../resources/adapters.fa tbo tpe k=23 mink=11 hdist=1 ktrim=r
+done
 ```
 
 This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
 
 ```
 BBDuk version 35.85
@@ -85,11 +89,16 @@ Bases Processed:      15573k 	6.26m bases/sec
 ```
 
 
-BBtools already contains a file with a collection of adapters in fasta format, in our case we use the TruSeq found in the file /usr/local/bioinf/bbmap/resources/truseq.fa.gz. In case you are using different adapters you should add them to a file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
+BBtools already contains a file with a collection of adapters in fasta format, in our case we use the TruSeq found in the file data/resources/adapters.fa. In case you are using different adapters you should add them to a file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
 
-We can check the effect of the adapter clipping with FASTQC on the new files OSD189_6_14_YNG_R1.ac.fastq.gz and OSD189_6_14_YNG_R2.ac.fastq.gz
+We can check the effect of the adapter clipping with FASTQC on the new files created in the folded fastq_ac. If we run fastqc and multiqc:
 
-Does the adapter clipping fixed all the problems we observed on the raw reads?
+```bash
+fastqc fastq_ac/* -o fastqc_output/fastqc_ac
+multiqc fastqc_output/fastqc_ac/ fastqc_output/multiqc_ac
+```
+
+In our example there is not so much difference because the Illumina adapters where already removed by the sequencing center.
 
 ##### Merging reads
 In our example we have paired-end reads that can be merged if overlapping region exist. Merging reads will result in a longer read that can be useful for different downstream analyses like OTU picking and taxonomic classification, reducing the number of errors or simply reducing the size of the dataset. There are many different programs for read merging, some of them are FLASH, PANDASeq, COPE, SeqPrep, PEAR, BBmerge, vsearch... We will use vsearch that implements the PEAR algorithm for the read merging. Illumina reads usually have a quality degradation towards the 3' end, this implies that to merge the read pairs a certain amount of overlapping should exist. In our case we are using the primer combination 515F-806R that will produce a fragment of 291nt. To merge the reads and reduce the number of sequencing errors we should be quite strict and define a large overlapping region. Usually is recommended to have a 50% of overlap.
@@ -97,7 +106,9 @@ In our example we have paired-end reads that can be merged if overlapping region
 In the command line:
 
 ```bash
-vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse OSD189_6_14_YNG_R2.ac.fastq.gz --fastq_ascii 33 --fastqout OSD189_6_14_YNG_merged.ac.fastq.gz --fastq_allowmergestagger
+for file in ../fastq_ac/*R1.ac.fastq.gz; do 
+	fname=$(basename "${file}"); vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs ${file} --reverse ${file/R1/R2} --fastq_ascii 33 --fastqout ${fname/R1.ac.fastq.gz/merged.ac.fastq} --fastq_allowmergestagger 
+done
 ```
 This will produce the following output:
 
@@ -107,8 +118,8 @@ https://github.com/torognes/vsearch
 
 Merging reads 100%
      31043  Pairs
-     26299  Merged (84.7%)
-      4744  Not merged (15.3%)
+     26328  Merged (84.8%)
+      4715  Not merged (15.2%)
 ```
 
 We defined the arguments **--fastq_minovlen**, **--fastq_maxmerlen** to control our merging overlap and maximum length of the merged fragment. We also used **--fastq_allowmergestagger**, although not ncessary for our case it can be useful when our fragments are shorter than read length and the read tail of forward sequence possibly exceeds read head of reverse sequence or read tail of reverse sequence possibly exceeds read head of forward sequence.
@@ -120,15 +131,21 @@ vsearch --threads 2 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse 
 ```
 This will produce the following output:
 ```
+vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
+https://github.com/torognes/vsearch
+
 Merging reads 100%
      31043  Pairs
-     27953  Merged (90.0%)
-      3090  Not merged (10.0%)
+     28748  Merged (92.6%)
+      2295  Not merged (7.4%)
 ```
 
 As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at postion X
 
-
+```bash
+fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
+multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
+```
 
 ##### Quality trimming and assessing error rates
 
