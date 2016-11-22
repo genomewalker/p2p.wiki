@@ -88,7 +88,6 @@ Reads Processed:       62086 	24.97k reads/sec
 Bases Processed:      15573k 	6.26m bases/sec
 ```
 
-
 BBtools already contains a file with a collection of adapters in fasta format, in our case we use the TruSeq found in the file data/resources/adapters.fa. In case you are using different adapters you should add them to a file. The different parameters used with bbduk are **ref** for the adpater file, **ktrim=r** specifies right-trimming (3'-adapters), **k=23** the k-mer size to use, **kmin=11** minimum k-mer size, **hdist=1** allow one mismatch, **tbo** to trim adapters based on pair overlap detection and **tpe** to trim both reads to the same length. For more detailed information you can execute **bbduk.sh** without any parameter.
 
 We can check the effect of the adapter clipping with FASTQC on the new files created in the folded fastq_ac. If we run fastqc and multiqc:
@@ -111,6 +110,7 @@ for file in ../fastq_ac/*R1.ac.fastq.gz; do
 done
 ```
 This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
 
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -129,7 +129,10 @@ Just as an experiment we will run vsearch without specifying any restrictions:
 ```bash
 vsearch --threads 2 --fastq_mergepairs OSD189_6_14_YNG_R1.ac.fastq.gz --reverse OSD189_6_14_YNG_R2.ac.fastq.gz --fastq_ascii 33 --fastqout OSD189_6_14_YNG_merged.def.ac.fastq.gz --fastq_allowmergestagger
 ```
+
 This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
 https://github.com/torognes/vsearch
@@ -155,17 +158,23 @@ After the reads have been merged, we should explore the quality of our reads and
 
 - Quality trimming based on the PHRED quality scores. For example, using a threshold of a Q-score of 20 will provide high quality reads. There are many programs that can trim sequences based on the Q-scores, but not all of them do it properly (short explanation [here](http://www.drive5.com/usearch/manual/readqualfiltering.html)) BBduk is one of them. It uses the phred algorithm (Mott) to trim the sequences, [here](http://www.phrap.org/phredphrap/phred.html) you can find a detailed explanation of the algorithm.
 
-- Calculate the error-probability distribution of a sequence based on its Q-scores. There are two recent papers describing this approach. 
+- Calculate the error-probability distribution of a sequence based on its Q-scores. There are two recent papers describing this approach.
  - [Edgar & Flyvbjerg, 2015](http://bioinformatics.oxfordjournals.org/content/31/21/3476) where the expected errors of a sequence can be calculated from a Poisson distribution as the sum of the error probabilities of each base
  - [Puente-Sánchez et al., 2016](http://nar.oxfordjournals.org/content/44/4/e40.short) where they implemet a Poisson binomial filtering (PBF) method, which is able to determine the error-probability distribution of any sequence with associated quality scores
- 
+
 Here I will show the quality trimming using BBduk and the expected errors estimation based on Edgar & Flyvbjerg (2015) implemented in vsearch and explained [here](http://www.drive5.com/usearch/manual/exp_errs.html).
 
-Let's trim the merge sequences using BBduk:
+Let's trim the merged sequences using BBduk:
 
 ```bash
-bbduk.sh in=OSD189_6_14_YNG_merged.def.ac.fastq.gz out=OSD189_6_14_YNG_merged.def.ac.qc.fastq.gz trimq=20 qtrim=rl minlen=100 maxns=0 
+for file in ../fastq_merged/*merged.ac.fastq; do
+	fname=$(basename "${file}")
+    ~/Downloads/bbmap/bbduk.sh in=${file} out=${fname/ac/qc}.gz trimq=20 qtrim=rl minlen=100 maxns=0
+done
 ```
+
+This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
 
 ```
 BBDuk version 35.85
@@ -173,17 +182,17 @@ Initial:
 Memory: max=1407m, free=1369m, used=38m
 
 Input is being processed as unpaired
-Started output streams:	0.244 seconds.
-Processing time:   		0.463 seconds.
+Started output streams:	0.184 seconds.
+Processing time:   		0.332 seconds.
 
-Input:                  	26299 reads 		6655137 bases.
-QTrimmed:               	3046 reads (11.58%) 	24496 bases (0.37%)
+Input:                  	26328 reads 		6662490 bases.
+QTrimmed:               	3063 reads (11.63%) 	25288 bases (0.38%)
 Low quality discards:   	0 reads (0.00%) 	0 bases (0.00%)
-Result:                 	26298 reads (100.00%) 	6630641 bases (99.63%)
+Result:                 	26327 reads (100.00%) 	6637202 bases (99.62%)
 
-Time:   			0.758 seconds.
-Reads Processed:       26299 	34.70k reads/sec
-Bases Processed:       6655k 	8.78m bases/sec
+Time:   			0.555 seconds.
+Reads Processed:       26328 	47.40k reads/sec
+Bases Processed:       6662k 	11.99m bases/sec
 ```
 
 The different parameters used by bbmerge.sh are **trimq=20** to trim to a quality of 20 with the phred algorithm, **qtrim=rl** to trim left and right sides, **minlen=100** to discard reads shorter than 100nt and **maxns=0** to remove reads with ambiguous bases.
@@ -195,28 +204,39 @@ Then we will use vsearch to filter sequences based on the expected numbers of er
 ```bash
 vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
 ````
+
+This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+
 ```
+vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
+https://github.com/torognes/vsearch
+
 Reading input file 100%
-24419 sequences kept (of which 0 truncated), 1880 sequences discarded.
+24433 sequences kept (of which 0 truncated), 1895 sequences discarded.
 ```
 
 The different parameters used for the filtering are **--fastq_maxns 0** to remove reads with ambiguous bases; **--fasta_width 0** to avoid the wrapping of the sequence in the fasta format; **--eeout** to print the number of expected errors in the fasta header and **--fastq_maxee 0.25** to set the number of expected error threshold. As example of the output:
 
 ```
->M01153:28:000000000-ABJE2:1:1101:22532:12339 1:N:0:0;ee=0.0219;
-TACGAAGGGGGCTAGCGTTGTTCGGAATCACTGGGCGTAAAGCGTATGTAGGCGGATCAAAAAGTTAGATGTGAAATCCCTGGGCTCAACCCAGGAACTGCATTTAAAACTAGTGATCTAGAAATTGGTAAGGGTTAGTAGAATTTCCAGTGTAGAGGTGAAATTCGTAGATATTGGGAAGAATACCAGAAGCGAAGGCGACTAACTAGGCCATTTTTGACGCTGAGATACGAAAGCGTGGGTAGCAAACAGG
+>M01153:28:000000000-ABJE2:1:1101:13868:1924 1:N:0:0;ee=0.0691;
+TACGAGGGGTGCTAGCGTTGTCCGGATTTACTGGGCGTAAAGGGTACGTAGGCGTTTTAATAAGTTGTATGTTAAATATCTTAGCTTAACTAAGAAAATGCATCCAAAACTGTTAAAATAGAGTTTGAGAGAGGAACGCAGAATTCATGGTGGAGCGGTGACATGCGTAGATATCATGAGGAAAGTCAAATGCGAAGGCAGCCTTCTGGCTCAAAACTGACGCTGAGGTACGAAAGCGTGGGGAGCGAACAGG
 ```
-We can see that for this sequence the expected number of errors is 0.0219
+We can see that for this sequence the expected number of errors is 0.0691
 
 In addition, we also can trim and filter by the expected number of errors:
 
 ```bash
 vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
 ```
+
+This will produce the following output:
+<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
 https://github.com/torognes/vsearch
 
 Reading input file 100%
-25046 sequences kept (of which 0 truncated), 1252 sequences discarded.
+25071 sequences kept (of which 0 truncated), 1256 sequences discarded.
 ```
