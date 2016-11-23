@@ -302,7 +302,7 @@ done
 
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
