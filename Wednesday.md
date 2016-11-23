@@ -23,7 +23,7 @@ git clone https://github.com/genomewalker/p2p.git
 ```
 
 There are two main folders:
-- data
+- data: data used in the tutorials
  - fastq: original reads after demultiplexing
  - fastq_ac: reads after clipping the adapters
  - fastq_merged: sequences after the read merging
@@ -63,16 +63,16 @@ FASTQC will generate a [**bunch of files**](https://github.com/genomewalker/p2p/
 multiqc fastqc_pairs -o multiqc_paired
 ```
 
-We will get an HTML report with all read files combined. Results can be found [here](https://github.com/genomewalker/p2p/tree/master/data/fastqc_output/multiqc_paired). Examples of the plots in the multiqc report are:
+We will get an HTML report with all read files combined. Results can be found [here](https://github.com/genomewalker/p2p/tree/master/wednesday/data/fastqc_output/multiqc_paired). Examples of the plots in the multiqc report are:
 
 **Read quality histogram**
-![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_qual_hist.png)
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_paired_qual_hist.png)
 
 **Read length distribution**
-![Read length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_len_dist.png)
+![Read length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_paired_len_dist.png)
 
 **Adapter content**
-![Adapter content](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_paired_adap_cont.png)
+![Adapter content](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_paired_adap_cont.png)
 
 Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
 
@@ -169,10 +169,10 @@ multiqc fastqc_merged/ -o multiqc_merged/
 ```
 
 **Sequence quality histogram**
-![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_qual_hist.png)
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_merged_qual_hist.png)
 
 **Sequence length distribution**
-![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_len_dist.png)
+![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_merged_len_dist.png)
 
 We see that the quality has increased (capped to Q41) in the region where the overlap exists and the peak of the length distribution is around 250nt.
 
@@ -206,10 +206,10 @@ multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
 ```
 
 **Sequence quality histogram**
-![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_qual_hist.png)
+![Quality histogram](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_merged_bad_qual_hist.png)
 
 **Sequence length distribution**
-![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_len_dist.png)
+![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/wednesday/figures/mutiqc_merged_bad_len_dist.png)
 
 
 ### Quality trimming and assessing error rates
