@@ -126,7 +126,8 @@ In the command line:
 
 ```bash
 for file in ../fastq_ac/*R1.ac.fastq.gz; do 
-	fname=$(basename "${file}"); vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs ${file} --reverse ${file/R1/R2} --fastq_ascii 33 --fastqout ${fname/R1.ac.fastq.gz/merged.ac.fastq} --fastq_allowmergestagger 
+     fname=$(basename "${file}")
+     vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger 
 done
 ```
 This will produce the following output:
@@ -164,7 +165,7 @@ Just as an experiment we will run vsearch without specifying any restrictions:
 
 ```bash
 for file in ../fastq_ac/*R1.ac.fastq.gz; do 
-    fname=$(basename "${file}"); vsearch --threads 2 --fastq_mergepairs ${file} --reverse ${file/R1/R2} --fastq_ascii 33 --fastqout ${fname/R1.ac.fastq.gz/merged.ac.fastq} --fastq_allowmergestagger 
+    fname=$(basename "${file}"); vsearch --threads 2 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger 
 done
 ```
 
@@ -182,6 +183,8 @@ Merging reads 100%
       2295  Not merged (7.4%)
 ```
 
+As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at the aproximate position of 250nt
+
 ```bash
 fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
 multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
@@ -193,14 +196,6 @@ multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
 **Sequence length distribution**
 ![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_len_dist.png)
 
-As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at the aproximate position of 250nt
-
-
-
-```bash
-fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
-multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
-```
 
 #### Quality trimming and assessing error rates
 
@@ -220,14 +215,14 @@ Let's trim the merged sequences using BBduk:
 
 ```bash
 for file in ../fastq_merged/*merged.ac.fastq; do
-	fname=$(basename "${file}")
-    ~/Downloads/bbmap/bbduk.sh in=${file} out=${fname/ac/qc}.gz trimq=20 qtrim=rl minlen=100 maxns=0
+     fname=$(basename "${file}")
+     bbduk.sh in="${file}" out="${fname/ac/qc}.gz" trimq=20 qtrim=rl minlen=100 maxns=0
 done
 ```
 
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 BBDuk version 35.85
@@ -255,12 +250,15 @@ How many reads are discarded? Check the resulting reads with FASTQC, do we see a
 Then we will use vsearch to filter sequences based on the expected numbers of errors. We will be really strict and we will set the maximum number expected of errors (E_max) to 0.25 (The smaller the value the more quality the read will have)
 
 ```bash
-vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
+for file in ../fastq_merged/*merged.ac.fastq; do 
+     fname=$(basename "${file}")
+     vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastqout "${fname/ac/qc.ee_25}" --fastaout "${fname/ac.fastq/qc.ee_25.fasta}" --fastq_maxee 0.25
+done
 ````
 
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -281,7 +279,10 @@ We can see that for this sequence the expected number of errors is 0.0691
 In addition, we also can trim and filter by the expected number of errors:
 
 ```bash
-vsearch --fastq_filter OSD189_6_14_YNG_merged.ac.fastq --fastq_maxns 0 --fasta_width 0 --eeout --fastaout OSD189_6_14_YNG_merged.ac.ee_25.fasta --fastq_maxee 0.25
+for file in ../fastq_qual_trim/*merged.qc.fastq.gz; do 
+    fname=$(basename "${file}")
+    vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastaout "${fname/qc.fastq.gz/qc.ee_25.fasta}" --fastqout "${fname/qc.fastq.gz/qc.ee_25.fastq}" --fastq_maxee 0.25
+done
 ```
 
 This will produce the following output:
