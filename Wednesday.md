@@ -9,7 +9,7 @@
 
 ***
 
-#### What we will use?
+### What we will use?
 This will be a primer of raw amplicon pre-processing. There are many different ways to process the raw amplicon data and basically it depends on what analyses are you planning to do. We will be using:
 - [FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/): A quality control tool for high throughput sequence data.
 - [MultiQC](http://multiqc.info/): Aggregate results from bioinformatics analyses across many samples into a single report
@@ -22,7 +22,22 @@ To get the data used in this tutorial you can download the data from [here](http
 git clone https://github.com/genomewalker/p2p.git
 ```
 
-#### First look at the australian OSD samples
+There are two main folders:
+- data
+ - fastq: original reads after demultiplexing
+ - fastq_ac: reads after clipping the adapters
+ - fastq_merged: sequences after the read merging
+ - fastq_merged_bad: sequences after the read merging without restrictions
+ - fastq_qual_filt: sequences after filtering by the maximum number expected of errors
+ - fastq_qual_trim: sequences after trimming by Qscores
+ - fastq_qual_trim_filt: sequences after trimming by Qscores and filtering by the maximum number expected of errors
+ - fastqc_output: fastqc and multiqc output
+ - resources: Illumina adapters for bbduk.sh
+- figures: Plots created for the tutorial
+
+Also a basic knowledge of command line ([BASH](https://www.gnu.org/software/bash/manual/html_node/)) is needed, we will use [for loops](https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html#Looping-Constructs) and [parameter expansion](https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html)
+
+### First look at the australian OSD samples
 
 The raw data is a compressed **FASTQ** file. Details about the FASTQ format can be found in the [original publication](http://nar.oxfordjournals.org/content/38/6/1767) or check [wikipedia](https://en.wikipedia.org/wiki/FASTQ_format) for a quick description. Below you can find an example of a single read in FASTQ format:
 ```
@@ -61,7 +76,7 @@ We will get an HTML report with all read files combined. Results can be found [h
 
 Have a look at the report. Can you spot problems on the raw reads? In case the sequences present problems, can you think on how we can solve them?
 
-#### Clipping Illumina adapters
+### Clipping Illumina adapters
 
 Illumina libraries (we will only describe TruSeq used for the OSD) are constructed by ligating adapters that will bind to the flowcell to short fragments of DNA. [Here](http://tucf-genomics.tufts.edu/documents/protocols/TUCF_Understanding_Illumina_TruSeq_Adapters.pdf) and [here](http://nextgen.mgh.harvard.edu/IlluminaChemistry.html
 ) you can find a more detailed description of the Illumina chemistry.
@@ -115,7 +130,7 @@ multiqc fastqc_output/fastqc_ac/ fastqc_output/multiqc_ac
 
 In our example there is not so much difference because the Illumina adapters where already removed by the sequencing center.
 
-#### Merging reads
+### Merging reads
 If you have paired-end reads they can be merged if overlapping region exist. Merging reads will result in a longer read that can be useful for different downstream analyses like OTU picking and taxonomic classification, reducing the number of errors or simply reducing the size of the dataset. 
 
 There are many different programs for read merging, some of them are FLASH, PANDASeq, COPE, SeqPrep, PEAR, BBmerge, vsearch... We will use vsearch that implements the PEAR algorithm for the read merging. But not all programs perform equally, have a look to [this comparison](https://colab.mpi-bremen.de/wiki/display/microb3/OSD+LGC+TestRun+Sept+2014+merging+comparison) between different merging programs and their effect in the SILVAngs results.
@@ -171,7 +186,7 @@ done
 
 This will produce the following output:
 
-<small>**Note: Only showing the output for OSD189_6_14_YNG**<small>
+<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
 
 ```
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -197,7 +212,7 @@ multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
 ![Length distribution](https://raw.githubusercontent.com/genomewalker/p2p/master/figures/mutiqc_merged_bad_len_dist.png)
 
 
-#### Quality trimming and assessing error rates
+### Quality trimming and assessing error rates
 
 After the reads have been merged, we should explore the quality of our reads and filter/trim the low quality ones. In an ideal world we should have included a mock community in our experimental design and co-sequence it with our samples. The mock community will help us to explore the relationships between the Q-scores and the true error rate and we will be able to fine-tune the quality filtering process. We have three main ways to improve/discard the quality of our sequences:
 
