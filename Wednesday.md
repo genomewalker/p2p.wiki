@@ -1,4 +1,4 @@
-### Quality control of the sequences
+# Quality control and pre-processing
 
 ### Table of contents
 1. [What we will use?](https://github.com/genomewalker/p2p/wiki/Wednesday#what-we-will-use)
