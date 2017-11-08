@@ -179,7 +179,7 @@ cd ..
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note:** Only showing the output for OSD189_6_14_YNG
 
 ```text
 BBDuk version 35.85
@@ -234,12 +234,13 @@ for file in ../fastq_ac/*R1.ac.fastq.gz; do
   fname=$(basename "${file}")
   vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger
 done
+
 cd ..
 ```
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note:** Only showing the output for OSD189_6_14_YNG
 
 ```text
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -274,15 +275,17 @@ Just as an experiment we will run vsearch without specifying any restrictions:
 ```bash
 mkdir fastq_merged_bad
 cd fastq_merged_bad
+
 for file in ../fastq_ac/*R1.ac.fastq.gz; do
     fname=$(basename "${file}"); vsearch --threads 2 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger
 done
+
 cd ..
 ```
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note: Only showing the output for OSD189_6_14_YNG**
 
 ```text
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -327,16 +330,18 @@ Let's trim the merged sequences using BBduk:
 ```bash
 mkdir fastq_qual_trim
 cd fastq_qual_trim
+
 for file in ../fastq_merged/*merged.ac.fastq; do
      fname=$(basename "${file}")
      bbduk.sh in="${file}" out="${fname/ac/qc}.gz" trimq=20 qtrim=rl minlen=100 maxns=0
 done
+
 cd ..
 ```
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note:** Only showing the output for OSD189_6_14_YNG
 
 ```text
 BBDuk version 35.85
@@ -366,16 +371,18 @@ Then we will use vsearch to filter sequences based on the expected numbers of er
 ```bash
 mkdir fastq_qual_filt
 cd fastq_qual_filt
+
 for file in ../fastq_merged/*merged.ac.fastq; do
      fname=$(basename "${file}")
      vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastqout "${fname/ac/qc.ee_25}" --fastaout "${fname/ac.fastq/qc.ee_25.fasta}" --fastq_maxee 0.25
 done
+
 cd ..
 ```
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note:** Only showing the output for OSD189_6_14_YNG\*\*
 
 ```text
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
@@ -399,16 +406,18 @@ In addition, we also can trim and filter by the expected number of errors:
 ```bash
 mkdir fastq_qual_trim_filt
 cd fastq_qual_trim_filt
+
 for file in ../fastq_qual_trim/*merged.qc.fastq.gz; do
     fname=$(basename "${file}")
     vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastaout "${fname/qc.fastq.gz/qc.ee_25.fasta}" --fastqout "${fname/qc.fastq.gz/qc.ee_25.fastq}" --fastq_maxee 0.25
 done
+
 cd ..
 ```
 
 This will produce the following output:
 
-<sup>**Note: Only showing the output for OSD189_6_14_YNG**<sup>
+> **Note:** Only showing the output for OSD189_6_14_YNG
 
 ```text
 vsearch v2.3.0_osx_x86_64, 16.0GB RAM, 4 cores
