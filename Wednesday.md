@@ -1,3 +1,15 @@
+<!-- TOC depthFrom:1 depthTo:6 withLinks:1 updateOnSave:1 orderedList:1 -->
+
+1. [Quality control and pre-processing](#quality-control-and-pre-processing)
+2. [Getting ready](#getting-ready)
+3. [Gathering the data](#gathering-the-data)
+4. [First look at the australian OSD samples](#first-look-at-the-australian-osd-samples)
+5. [Clipping Illumina adapters](#clipping-illumina-adapters)
+6. [Merging reads](#merging-reads)
+7. [Quality trimming and assessing error rates](#quality-trimming-and-assessing-error-rates)
+
+<!-- /TOC -->
+
 * * *
 
 # Quality control and pre-processing
@@ -62,9 +74,13 @@ conda create -n preproc vsearch bbmap fastqc multiqc
 
 It will install a lot of different packages, be patient. You can start to read the next steps :-)
 
+Once is done we will activate the virtual environment and all the tools we need will be available:
+
 ```bash
 source activate preproc
 ```
+
+# Gathering the data
 
 To get the data used in this tutorial you can download the data from [here](https://github.com/genomewalker/p2p) or clone the repository with git:
 
@@ -72,21 +88,29 @@ To get the data used in this tutorial you can download the data from [here](http
 git clone https://github.com/genomewalker/p2p.git
 ```
 
-There are two main folders:
+There are two main folders Wednesday and Friday... In Wednesday:
 
--   data: data used in the tutorials
--   fastq: original reads after demultiplexing
--   fastq_ac: reads after clipping the adapters
--   fastq_merged: sequences after the read merging
--   fastq_merged_bad: sequences after the read merging without restrictions
--   fastq_qual_filt: sequences after filtering by the maximum number expected of errors
--   fastq_qual_trim: sequences after trimming by Qscores
--   fastq_qual_trim_filt: sequences after trimming by Qscores and filtering by the maximum number expected of errors
--   fastqc_output: fastqc and multiqc output
--   resources: Illumina adapters for bbduk.sh
--   figures: Plots created for the tutorial
+-   **data**: data used in the tutorials
+    -   fastq: original reads after demultiplexing
+    -   fastq_ac: reads after clipping the adapters
+    -   fastq_merged: sequences after the read merging
+    -   fastq_merged_bad: sequences after the read merging without restrictions
+    -   fastq_qual_filt: sequences after filtering by the maximum number expected of errors
+    -   fastq_qual_trim: sequences after trimming by Qscores
+    -   fastq_qual_trim_filt: sequences after trimming by Qscores and filtering by the maximum number expected of errors
+    -   fastqc_output: fastqc and multiqc output
+    -   resources: Illumina adapters for bbduk.sh
+-   **figures**: Plots created for the tutorial
 
-Also a basic knowledge of command line ([BASH](https://www.gnu.org/software/bash/manual/html_node/)) is needed, we will use [for loops](https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html#Looping-Constructs) and [parameter expansion](https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html)
+> Also a basic knowledge of command line ([BASH](https://www.gnu.org/software/bash/manual/html_node/)) is needed, we will use [for loops](https://www.gnu.org/software/bash/manual/html_node/Looping-Constructs.html#Looping-Constructs) and [parameter expansion](https://www.gnu.org/software/bash/manual/html_node/Shell-Parameter-Expansion.html)
+
+We will create an extra folder with the name **results** where we will do the tutorial:
+
+```bash
+cd p2p/wednesday/
+mkdir results
+cd results
+```
 
 # First look at the australian OSD samples
 
@@ -107,13 +131,14 @@ In the case of the OSD reads, CASAVA version is 1.8+, and are encoded using phre
 To have an idea of how our raw reads look, we will use FASTQC to inspect the quality of the reads in the command line:
 
 ```bash
-fastqc *.fastq.gz -o fastqc_paired
+mkdir fastqc_paired
+fastqc ../data/fastq/*.fastq.gz -o fastqc_paired
 ```
 
 FASTQC will generate a [**bunch of files**](https://github.com/genomewalker/p2p/tree/master/data/fastqc_output/fastqc_paired) and an HTML report. Usually one has to check manually each of the generated files. Fortunately, multiQC can scan a folder with the FASTQC outputs and generate a combined report.
 
 ```bash
-multiqc fastqc_pairs -o multiqc_paired
+multiqc fastqc_paired -o multiqc_paired
 ```
 
 We will get an HTML report with all read files combined. Results can be found [here](https://github.com/genomewalker/p2p/tree/master/wednesday/data/fastqc_output/multiqc_paired). Examples of the plots in the multiqc report are:
@@ -135,13 +160,21 @@ Illumina libraries (we will only describe TruSeq used for the OSD) are construct
 
 As you have observed in the multiqc report, we almost don't have traces of the Illumina adapters because they have been removed by the sequencing center. But usually this is not the case and the presence of the adapters will be a problem during the downstream analyses or when we will need to prepare for the submission of the reads to ENA or NCBI SRA where technical sequences must be removed before submission.
 
-To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For this tutorial we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. In the command line we need to type:
+To remove those adapters there are plenty of programs that perform this task like Trimmomatic, Cutadapt, Sickle, BBTools and many others. For this tutorial we will use bbduk from BBTools. It is implemented in Java and therefore architecture independent (can run on Windows, Linux or Mac OS X). It fast and very accurate in clipping adapters. First we will create a folder to store the results:
 
 ```bash
-for file in ../fastq/*R1.fastq.gz; do
+mkdir fastq_ac
+cd fastq_ac
+```
+
+and then we will use a **for loop** to iterate over al _fastq_ files and clip the adapters:
+
+```bash
+for file in ../../data/fastq/*R1.fastq.gz; do
     fname=$(basename "${file}")
-    bbduk.sh -Xmx1g in1="${file}" in2="${file/R1/R2}" out1="${fname/R1.fastq.gz/R1.ac.fastq.gz}" out2="${fname/R1.fastq.gz/R2.ac.fastq.gz}" ref=../resources/adapters.fa tbo tpe k=23 mink=11 hdist=1 ktrim=r
+    bbduk.sh -Xmx1g in1="${file}" in2="${file/R1/R2}" out1="${fname/R1.fastq.gz/R1.ac.fastq.gz}" out2="${fname/R1.fastq.gz/R2.ac.fastq.gz}" ref=../../data/resources/adapters.fa tbo tpe k=23 mink=11 hdist=1 ktrim=r
 done
+cd ..
 ```
 
 This will produce the following output:
@@ -176,8 +209,9 @@ BBtools already contains a file with a collection of adapters in fasta format, i
 We can check the effect of the adapter clipping with FASTQC on the new files created in the folded fastq_ac. If we run fastqc and multiqc:
 
 ```bash
-fastqc fastq_ac/* -o fastqc_output/fastqc_ac
-multiqc fastqc_output/fastqc_ac/ fastqc_output/multiqc_ac
+mkdir fastqc_ac
+fastqc fastq_ac/* -o fastqc_ac
+multiqc fastqc_ac/ -o multiqc_ac
 ```
 
 In our example there is not so much difference because the Illumina adapters where already removed by the sequencing center.
@@ -193,10 +227,14 @@ Illumina reads usually have a quality degradation towards the 3' end, this impli
 In the command line:
 
 ```bash
+mkdir fastq_merged
+cd fastq_merged
+
 for file in ../fastq_ac/*R1.ac.fastq.gz; do
-     fname=$(basename "${file}")
-     vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger
+  fname=$(basename "${file}")
+  vsearch --threads 2 --fastq_maxmergelen 291 --fastq_minovlen 125 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger
 done
+cd ..
 ```
 
 This will produce the following output:
@@ -218,7 +256,8 @@ We defined the arguments **--fastq_minovlen**, **--fastq_maxmerlen** to control 
 Let's have a look to the fastqc results:
 
 ```bash
-fastqc ../fastq_merged/* -o fastqc_merged/
+mkdir fastqc_merged
+fastqc fastq_merged/* -o fastqc_merged/
 multiqc fastqc_merged/ -o multiqc_merged/
 ```
 
@@ -233,9 +272,12 @@ We see that the quality has increased (capped to Q41) in the region where the ov
 Just as an experiment we will run vsearch without specifying any restrictions:
 
 ```bash
+mkdir fastq_merged_bad
+cd fastq_merged_bad
 for file in ../fastq_ac/*R1.ac.fastq.gz; do
     fname=$(basename "${file}"); vsearch --threads 2 --fastq_mergepairs "${file}" --reverse "${file/R1/R2}" --fastq_ascii 33 --fastqout "${fname/R1.ac.fastq.gz/merged.ac.fastq}" --fastq_allowmergestagger
 done
+cd ..
 ```
 
 This will produce the following output:
@@ -255,7 +297,8 @@ Merging reads 100%
 As we can see, we got more reads merged but if we look to the results from FASTQC we will see that we have longer sequences and the quality values are broken at the aproximate position of 250nt
 
 ```bash
-fastqc ../fastq_merged_bad/* -o fastqc_merged_bad/
+mkdir fastqc_merged_bad
+fastqc fastq_merged_bad/* -o fastqc_merged_bad/
 multiqc fastqc_merged_bad/ -o multiqc_merged_bad/
 ```
 
@@ -282,10 +325,13 @@ Here I will show the quality trimming using BBduk and the expected errors estima
 Let's trim the merged sequences using BBduk:
 
 ```bash
+mkdir fastq_qual_trim
+cd fastq_qual_trim
 for file in ../fastq_merged/*merged.ac.fastq; do
      fname=$(basename "${file}")
      bbduk.sh in="${file}" out="${fname/ac/qc}.gz" trimq=20 qtrim=rl minlen=100 maxns=0
 done
+cd ..
 ```
 
 This will produce the following output:
@@ -318,10 +364,13 @@ How many reads are discarded? Check the resulting reads with FASTQC, do we see a
 Then we will use vsearch to filter sequences based on the expected numbers of errors. We will be really strict and we will set the maximum number expected of errors (E_max) to 0.25 (The smaller the value the more quality the read will have)
 
 ```bash
+mkdir fastq_qual_filt
+cd fastq_qual_filt
 for file in ../fastq_merged/*merged.ac.fastq; do
      fname=$(basename "${file}")
      vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastqout "${fname/ac/qc.ee_25}" --fastaout "${fname/ac.fastq/qc.ee_25.fasta}" --fastq_maxee 0.25
 done
+cd ..
 ```
 
 This will produce the following output:
@@ -348,10 +397,13 @@ We can see that for this sequence the expected number of errors is 0.0691
 In addition, we also can trim and filter by the expected number of errors:
 
 ```bash
+mkdir fastq_qual_trim_filt
+cd fastq_qual_trim_filt
 for file in ../fastq_qual_trim/*merged.qc.fastq.gz; do
     fname=$(basename "${file}")
     vsearch --fastq_filter "${file}" --fastq_maxns 0 --fasta_width 0 --eeout --fastaout "${fname/qc.fastq.gz/qc.ee_25.fasta}" --fastqout "${fname/qc.fastq.gz/qc.ee_25.fastq}" --fastq_maxee 0.25
 done
+cd ..
 ```
 
 This will produce the following output:
