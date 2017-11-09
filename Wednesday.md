@@ -23,7 +23,7 @@ This will be a primer of raw amplicon pre-processing. There are many different w
 
 # Getting ready
 
-First we will need to install some tools. For this we will use [bioconda](<>). Bioconda is a very convenient way of managing software when you don't have administration rights or you don't want to deal with complex installation in Linux systems.
+First we will need to install some tools. For this we will use [bioconda](bioconda.github.io). Bioconda is a very convenient way of managing software when you don't have administration rights or you don't want to deal with complex installation in Linux systems.
 
 First we will create a folder in our home and we will move there:
 
